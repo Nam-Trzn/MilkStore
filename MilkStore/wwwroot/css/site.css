@@ -1,0 +1,25 @@
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#f9f6ff;color:#333;line-height:1.6}
+a{text-decoration:none;color:inherit}
+img{max-width:100%}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:#f1f1f1}
+::-webkit-scrollbar-thumb{background:#c084fc;border-radius:3px}
+
+.navbar{background:#fff!important;box-shadow:0 2px 16px rgba(142,36,170,.08);padding:.6rem 0;position:sticky;top:0;z-index:1000}
+.navbar-brand{font-size:1.4rem!important;font-weight:800!important;background:linear-gradient(90deg,#8e24aa,#e91e8c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.nav-link{font-weight:500;color:#555!important;padding:.4rem .85rem!important;border-radius:8px;transition:all .2s}
+.nav-link:hover{background:#f3e5f5;color:#8e24aa!important}
+
+#toast-container{position:fixed;top:1.25rem;right:1.25rem;z-index:9999;display:flex;flex-direction:column;gap:.6rem;pointer-events:none}
+.toast-msg{min-width:280px;max-width:380px;padding:.85rem 1.1rem;border-radius:12px;font-size:.9rem;font-weight:500;display:flex;align-items:center;gap:.65rem;box-shadow:0 4px 20px rgba(0,0,0,.12);animation:slideIn .3s ease;pointer-events:all}
+.toast-msg.success{background:#e8f5e9;color:#1b5e20;border-left:4px solid #43a047}
+.toast-msg.error{background:#fce4ec;color:#880e4f;border-left:4px solid #e91e63}
+.toast-msg.info{background:#e3f2fd;color:#0d47a1;border-left:4px solid #1976d2}
+@keyframes slideIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideOut{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(30px)}}
+
+#page-loader{position:fixed;inset:0;background:rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;z-index:9998;opacity:0;pointer-events:none;transition:opacity .2s}
+#page-loader.show{opacity:1;pointer-events:all}
+.spinner{width:44px;height:44px;border:4px solid #f3e5f5;border-top-color:#8e24aa;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}

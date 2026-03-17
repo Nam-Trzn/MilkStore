@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — MilkStore</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+
+@if (TempData["Success"] != null)
+{
+    <div id="server-toast" data-message="@TempData["Success"]" data-type="success" style="display:none"></div>
+}
+@if (TempData["Error"] != null)
+{
+    <div id="server-toast" data-message="@TempData["Error"]" data-type="error" style="display:none"></div>
+}
+<div id="page-loader"><div class="spinner"></div></div>
+
+<nav class="navbar navbar-expand-lg navbar-light bg-white">
+    <div class="container">
+        <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                <img src="~/images/logo.jpg" alt="Đức & Nam Milk Store" style="height:120px;" />
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navMenu">
+            <ul class="navbar-nav me-auto gap-1">
+                <li class="nav-item">
+                    <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Trang chủ</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" asp-area="" asp-controller="Product" asp-action="Index">Sản phẩm</a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Danh mục</a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" asp-area="" asp-controller="Product" asp-action="Index" asp-route-categoryId="1">🥛 Sữa tươi</a></li>
+                        <li><a class="dropdown-item" asp-area="" asp-controller="Product" asp-action="Index" asp-route-categoryId="2">🥫 Sữa bột</a></li>
+                        <li><a class="dropdown-item" asp-area="" asp-controller="Product" asp-action="Index" asp-route-categoryId="3">🍶 Sữa chua</a></li>
+                        <li><a class="dropdown-item" asp-area="" asp-controller="Product" asp-action="Index" asp-route-categoryId="4">🍯 Sữa đặc</a></li>
+                    </ul>
+                </li>
+            </ul>
+
+            <form asp-area="" asp-controller="Product" asp-action="Index" method="get" class="d-flex me-3">
+                <div style="position:relative">
+                    <input type="text" name="search" placeholder="Tìm sản phẩm..."
+                           style="padding:.45rem 1rem .45rem 2.2rem;border:1.5px solid #e0e0e0;border-radius:20px;font-size:.88rem;width:220px;outline:none;transition:border-color .2s"
+                           onfocus="this.style.borderColor='#8e24aa'" onblur="this.style.borderColor='#e0e0e0'" />
+                    <span style="position:absolute;left:.7rem;top:50%;transform:translateY(-50%);color:#bbb;pointer-events:none">🔍</span>
+                </div>
+            </form>
+
+            <ul class="navbar-nav align-items-center gap-2">
+                @{
+                    var userId   = Context.Session.GetInt32("UserId");
+                    var roleId   = Context.Session.GetInt32("RoleId");
+                    var fullName = Context.Session.GetString("FullName");
+                }
+                @if (userId == null)
+                {
+                    <li class="nav-item">
+                        <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login">Đăng nhập</a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-area="" asp-controller="Account" asp-action="Register"
+                           style="background:linear-gradient(90deg,#8e24aa,#e91e8c);color:#fff;padding:.4rem 1.1rem;border-radius:8px;font-weight:600;font-size:.88rem;text-decoration:none">
+                            Đăng ký
+                        </a>
+                    </li>
+                }
+                else
+                {
+                    @if (roleId == 1)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"
+                               style="color:#8e24aa !important;font-weight:700">⚙ Admin</a>
+                        </li>
+                    }
+                    <li class="nav-item">
+                        <a asp-area="" asp-controller="Cart" asp-action="Index"
+                           style="display:inline-flex;align-items:center;gap:.3rem;padding:.4rem .85rem;border-radius:10px;background:#f3e5f5;color:#6a1b9a;font-weight:600;font-size:.9rem;text-decoration:none">
+                            🛒 Giỏ hàng
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown"
+                           style="display:flex;align-items:center;gap:.5rem">
+                            <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#8e24aa,#e91e8c);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem">
+                                @fullName?.Substring(0,1).ToUpper()
+                            </div>
+                            <span style="font-size:.9rem;font-weight:500">@fullName</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                            <li><a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Profile">👤 Tài khoản</a></li>
+                            <li><a class="dropdown-item" asp-area="" asp-controller="Order" asp-action="MyOrders">📦 Đơn hàng của tôi</a></li>
+                            <li><hr class="dropdown-divider"/></li>
+                            <li>
+                                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="dropdown-item text-danger">🚪 Đăng xuất</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main style="min-height:60vh">@RenderBody()</main>
+
+<footer style="background:#1a0533;color:rgba(255,255,255,.7);padding:2.5rem 0 1.5rem;margin-top:4rem">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div style="font-size:1.3rem;font-weight:800;color:#fff;margin-bottom:.5rem">🥛 MilkStore</div>
+                <p style="font-size:.88rem">Cửa hàng sữa uy tín — chất lượng cao — giao hàng nhanh toàn quốc.</p>
+            </div>
+            <div class="col-md-2 mb-4">
+                <div style="font-weight:700;color:#fff;margin-bottom:.75rem">Danh mục</div>
+                <a style="color:rgba(255,255,255,.6);display:block;margin-bottom:.3rem;font-size:.88rem;text-decoration:none" asp-area="" asp-controller="Product" asp-action="Index" asp-route-categoryId="1">Sữa tươi</a>
+                <a style="color:rgba(255,255,255,.6);display:block;margin-bottom:.3rem;font-size:.88rem;text-decoration:none" asp-area="" asp-controller="Product" asp-action="Index" asp-route-categoryId="2">Sữa bột</a>
+                <a style="color:rgba(255,255,255,.6);display:block;margin-bottom:.3rem;font-size:.88rem;text-decoration:none" asp-area="" asp-controller="Product" asp-action="Index" asp-route-categoryId="3">Sữa chua</a>
+                <a style="color:rgba(255,255,255,.6);display:block;margin-bottom:.3rem;font-size:.88rem;text-decoration:none" asp-area="" asp-controller="Product" asp-action="Index" asp-route-categoryId="4">Sữa đặc</a>
+            </div>
+            <div class="col-md-3 mb-4">
+                <div style="font-weight:700;color:#fff;margin-bottom:.75rem">Hỗ trợ</div>
+                <a style="color:rgba(255,255,255,.6);display:block;margin-bottom:.3rem;font-size:.88rem;text-decoration:none" href="#">Chính sách đổi trả</a>
+                <a style="color:rgba(255,255,255,.6);display:block;margin-bottom:.3rem;font-size:.88rem;text-decoration:none" href="#">Hướng dẫn mua hàng</a>
+                <a style="color:rgba(255,255,255,.6);display:block;margin-bottom:.3rem;font-size:.88rem;text-decoration:none" href="#">Liên hệ</a>
+            </div>
+            <div class="col-md-3 mb-4">
+                <div style="font-weight:700;color:#fff;margin-bottom:.75rem">Liên hệ</div>
+                <p style="font-size:.88rem;margin-bottom:.3rem">📧 contact@milkstore.vn</p>
+                <p style="font-size:.88rem;margin-bottom:.3rem">📞 1800 6789</p>
+                <p style="font-size:.88rem">📍 Hà Nội, Việt Nam</p>
+            </div>
+        </div>
+        <div style="border-top:1px solid rgba(255,255,255,.1);padding-top:1.25rem;margin-top:1rem;text-align:center;font-size:.82rem;color:rgba(255,255,255,.4)">
+            © 2025 MilkStore. All rights reserved.
+        </div>
+    </div>
+</footer>
+
+<button id="back-to-top" style="position:fixed;bottom:1.5rem;right:1.5rem;width:42px;height:42px;border-radius:50%;border:none;background:linear-gradient(135deg,#8e24aa,#e91e8c);color:#fff;font-size:1.1rem;cursor:pointer;box-shadow:0 4px 12px rgba(142,36,170,.35);opacity:0;transition:opacity .3s;z-index:500">↑</button>
+
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

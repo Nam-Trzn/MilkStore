@@ -1,0 +1,122 @@
+@using MilkStore.Models
+@{
+    ViewData["Title"] = "Trang chủ";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var featured = ViewBag.FeaturedProducts as List<Product> ?? new();
+}
+
+<!-- Hero Banner -->
+<div style="background:linear-gradient(135deg,#1a0533 0%,#6a1b9a 50%,#e91e8c 100%);color:#fff;padding:4.5rem 2rem;display:flex;align-items:center;justify-content:center;gap:3rem;flex-wrap:wrap;min-height:400px">
+    <div style="max-width:520px">
+        <div style="display:inline-block;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);padding:.3rem .9rem;border-radius:20px;font-size:.82rem;margin-bottom:1rem">🌟 Chất lượng cao cấp</div>
+        <h1 style="font-size:2.8rem;font-weight:800;line-height:1.2;margin-bottom:1rem">Sữa sạch cho<br/>cả gia đình</h1>
+        <p style="font-size:1rem;opacity:.85;margin-bottom:1.75rem;line-height:1.7">Hàng trăm sản phẩm sữa chính hãng từ các thương hiệu uy tín. Giao hàng nhanh — Giá tốt nhất thị trường.</p>
+        <div style="display:flex;gap:1rem;flex-wrap:wrap">
+            <a asp-area="" asp-controller="Product" asp-action="Index"
+               style="background:#fff;color:#6a1b9a;padding:.8rem 2rem;border-radius:30px;font-weight:700;text-decoration:none;font-size:1rem;transition:transform .2s">
+                Mua ngay →
+            </a>
+            <a asp-area="" asp-controller="Product" asp-action="Index"
+               style="background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6);padding:.8rem 2rem;border-radius:30px;font-weight:700;text-decoration:none;font-size:1rem">
+                Xem danh mục
+            </a>
+        </div>
+    </div>
+    <img src="https://img.freepik.com/free-vector/milk-products-collection_1284-4025.jpg"
+         alt="Milk" style="max-width:380px;width:100%;border-radius:16px" onerror="this.style.display='none'" />
+</div>
+
+<!-- Thống kê -->
+<div style="background:#fff;padding:2rem 0;border-bottom:1px solid #f3e5f5">
+    <div class="container">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;text-align:center">
+            @foreach (var stat in new[]{("100+","Sản phẩm"),("4","Thương hiệu"),("500+","Khách hàng"),("⭐ 4.8","Đánh giá")})
+            {
+                <div>
+                    <div style="font-size:1.8rem;font-weight:800;background:linear-gradient(90deg,#8e24aa,#e91e8c);-webkit-background-clip:text;-webkit-text-fill-color:transparent">@stat.Item1</div>
+                    <div style="font-size:.88rem;color:#888">@stat.Item2</div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Danh mục -->
+<div class="container mt-5">
+    <h2 class="sec-title">Danh mục sản phẩm</h2>
+    <div class="cat-grid">
+        @foreach (var c in new[]{(1,"🥛","Sữa tươi","Tươi ngon mỗi ngày"),(2,"🥫","Sữa bột","Dinh dưỡng đầy đủ"),(3,"🍶","Sữa chua","Tốt cho tiêu hóa"),(4,"🍯","Sữa đặc","Béo ngọt truyền thống")})
+        {
+            <a asp-area="" asp-controller="Product" asp-action="Index" asp-route-categoryId="@c.Item1" class="cat-card-v2">
+                <div style="font-size:2.5rem;margin-bottom:.6rem">@c.Item2</div>
+                <div style="font-weight:700;font-size:1rem;color:#222;margin-bottom:.2rem">@c.Item3</div>
+                <div style="font-size:.8rem;color:#999">@c.Item4</div>
+            </a>
+        }
+    </div>
+</div>
+
+<!-- Sản phẩm nổi bật -->
+@if (featured.Any())
+{
+    <div class="container mt-5">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem">
+            <h2 class="sec-title" style="margin-bottom:0">Sản phẩm nổi bật</h2>
+            <a asp-area="" asp-controller="Product" asp-action="Index"
+               style="color:#8e24aa;font-weight:600;font-size:.9rem;text-decoration:none">Xem tất cả →</a>
+        </div>
+        <div class="prd-grid">
+            @foreach (var p in featured)
+            {
+                <div class="prd-card">
+                    <a asp-area="" asp-controller="Product" asp-action="Detail" asp-route-id="@p.Id">
+                        <img src="@(p.ImageUrl ?? "https://placehold.co/300x200?text=No+Image")"
+                             alt="@p.ProductName" style="width:100%;height:180px;object-fit:cover" />
+                    </a>
+                    <div style="padding:.85rem">
+                        <div style="font-size:.75rem;color:#8e24aa;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:.3rem">@p.Brand?.Name</div>
+                        <a asp-area="" asp-controller="Product" asp-action="Detail" asp-route-id="@p.Id"
+                           style="font-weight:600;color:#333;font-size:.92rem;display:block;line-height:1.3;margin-bottom:.6rem;text-decoration:none">
+                            @p.ProductName
+                        </a>
+                        <div style="display:flex;justify-content:space-between;align-items:center">
+                            <span style="font-weight:800;color:#e91e8c;font-size:1rem">@String.Format("{0:N0}đ", p.Price)</span>
+                            <form asp-area="" asp-controller="Cart" asp-action="Add" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@p.Id"/>
+                                <input type="hidden" name="quantity" value="1"/>
+                                <button type="submit" class="btn-cart-sm">+ Giỏ</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<!-- Banner khuyến mãi -->
+<div class="container mt-5 mb-5">
+    <div style="background:linear-gradient(135deg,#1a0533,#3d1070);border-radius:16px;padding:2.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1.5rem">
+        <div style="color:#fff">
+            <div style="font-size:.9rem;color:#e91e8c;font-weight:700;margin-bottom:.5rem">🎁 ƯU ĐÃI ĐẶC BIỆT</div>
+            <h3 style="font-size:1.6rem;font-weight:800;margin-bottom:.5rem">Mua 3 tặng 1</h3>
+            <p style="color:rgba(255,255,255,.75);margin:0">Áp dụng cho tất cả sản phẩm sữa tươi trong tháng này</p>
+        </div>
+        <a asp-area="" asp-controller="Product" asp-action="Index" asp-route-categoryId="1"
+           style="background:#e91e8c;color:#fff;padding:.85rem 2rem;border-radius:12px;font-weight:700;white-space:nowrap;text-decoration:none">Mua ngay →</a>
+    </div>
+</div>
+
+<style>
+.sec-title { font-size:1.5rem;font-weight:800;color:#222;margin-bottom:1.25rem;position:relative;padding-bottom:.6rem; }
+.sec-title::after { content:'';position:absolute;bottom:0;left:0;width:48px;height:3px;background:linear-gradient(90deg,#8e24aa,#e91e8c);border-radius:2px; }
+.cat-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:1.25rem;margin-bottom:1rem; }
+.cat-card-v2 { background:#fff;border-radius:14px;padding:1.75rem 1.25rem;text-align:center;text-decoration:none;box-shadow:0 2px 12px rgba(0,0,0,.07);transition:all .25s;border:2px solid transparent; }
+.cat-card-v2:hover { border-color:#8e24aa;transform:translateY(-4px);box-shadow:0 8px 24px rgba(142,36,170,.15); }
+.prd-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1.25rem; }
+.prd-card { background:#fff;border-radius:14px;box-shadow:0 2px 16px rgba(0,0,0,.07);overflow:hidden;transition:transform .2s,box-shadow .2s; }
+.prd-card:hover { transform:translateY(-4px);box-shadow:0 8px 28px rgba(142,36,170,.12); }
+.btn-cart-sm { background:linear-gradient(90deg,#8e24aa,#e91e8c);color:#fff;border:none;border-radius:8px;padding:.35rem .85rem;font-size:.82rem;font-weight:600;cursor:pointer; }
+@@media(max-width:768px) { .cat-grid{grid-template-columns:repeat(2,1fr)!important} .prd-grid{grid-template-columns:repeat(2,1fr)!important} }
+</style>

@@ -1,0 +1,167 @@
+﻿@model List<MilkStore.Models.Product>
+@{
+    ViewData["Title"] = "Sản phẩm";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mt-4">
+    <!-- Bộ lọc -->
+    <form method="get" class="filter-bar">
+        <input type="text" name="search" value="@ViewBag.Search"
+               placeholder="🔍 Tìm sản phẩm..." class="filter-input" />
+
+        <select name="categoryId" class="filter-select" onchange="this.form.submit()">
+            <option value="">Tất cả danh mục</option>
+            @foreach (var cat in (List<MilkStore.Models.Category>)ViewBag.Categories)
+            {
+                if (ViewBag.CategoryId == cat.Id)
+                {
+                    <option value="@cat.Id" selected>@cat.Name</option>
+                }
+                else
+                {
+                    <option value="@cat.Id">@cat.Name</option>
+                }
+            }
+        </select>
+
+        <select name="brandId" class="filter-select" onchange="this.form.submit()">
+            <option value="">Tất cả thương hiệu</option>
+            @foreach (var brand in (List<MilkStore.Models.Brand>)ViewBag.Brands)
+            {
+                if (ViewBag.BrandId == brand.Id)
+                {
+                    <option value="@brand.Id" selected>@brand.Name</option>
+                }
+                else
+                {
+                    <option value="@brand.Id">@brand.Name</option>
+                }
+            }
+        </select>
+
+        <button type="submit" class="btn-search">Tìm</button>
+    </form>
+
+    <!-- Grid sản phẩm -->
+    <div class="product-grid">
+        @foreach (var p in Model)
+        {
+            <div class="product-card">
+                <a asp-action="Detail" asp-route-id="@p.Id">
+                    <img src="@(p.ImageUrl ?? "https://placehold.co/300x300?text=No+Image")"
+                         alt="@p.ProductName" class="product-img" />
+                </a>
+                <div class="product-info">
+                    <span class="product-brand">@p.Brand?.Name</span>
+                    <a asp-action="Detail" asp-route-id="@p.Id" class="product-name">
+                        @p.ProductName
+                    </a>
+                    <div class="product-bottom">
+                        <span class="product-price">
+                            @String.Format("{0:N0}đ", p.Price)
+                        </span>
+                        <form asp-controller="Cart" asp-action="Add" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="productId" value="@p.Id" />
+                            <input type="hidden" name="quantity" value="1" />
+                            <button type="submit" class="btn-add-cart"
+                                    @(p.StockQuantity <= 0 ? "disabled" : "")>
+                                @(p.StockQuantity <= 0 ? "Hết hàng" : "+ Giỏ")
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Phân trang -->
+    @if (ViewBag.TotalPages > 1)
+    {
+        <div class="pagination">
+            @for (int i = 1; i <= ViewBag.TotalPages; i++)
+            {
+                <a asp-action="Index"
+                   asp-route-page="@i"
+                   asp-route-categoryId="@ViewBag.CategoryId"
+                   asp-route-brandId="@ViewBag.BrandId"
+                   asp-route-search="@ViewBag.Search"
+                   class="page-btn @(ViewBag.Page == i ? "active" : "")">
+                    @i
+                </a>
+            }
+        </div>
+    }
+</div>
+
+<style>
+.filter-bar {
+    display: flex; gap: .75rem; flex-wrap: wrap;
+    background: #f8f0fc; padding: 1rem; border-radius: 12px;
+    margin-bottom: 1.5rem;
+}
+.filter-input {
+    flex: 1; min-width: 200px;
+    padding: .55rem 1rem; border: 1.5px solid #e0e0e0;
+    border-radius: 8px; font-size: .95rem;
+}
+.filter-select {
+    padding: .55rem .9rem; border: 1.5px solid #e0e0e0;
+    border-radius: 8px; font-size: .9rem; background: #fff;
+}
+.btn-search {
+    padding: .55rem 1.2rem; background: #8e24aa; color: #fff;
+    border: none; border-radius: 8px; font-weight: 600; cursor: pointer;
+}
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px,1fr));
+    gap: 1.25rem;
+}
+.product-card {
+    background: #fff; border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    overflow: hidden; transition: transform .2s;
+}
+.product-card:hover { transform: translateY(-4px); }
+.product-img {
+    width: 100%; height: 180px; object-fit: cover;
+}
+.product-info { padding: .85rem; }
+.product-brand {
+    font-size: .75rem; color: #8e24aa; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .5px;
+}
+.product-name {
+    display: block; font-size: .9rem; font-weight: 600;
+    color: #333; text-decoration: none; margin: .3rem 0 .6rem;
+    line-height: 1.3;
+}
+.product-name:hover { color: #8e24aa; }
+.product-bottom {
+    display: flex; align-items: center; justify-content: space-between;
+}
+.product-price { font-size: 1rem; font-weight: 700; color: #e91e8c; }
+.btn-add-cart {
+    background: #8e24aa; color: #fff; border: none;
+    border-radius: 8px; padding: .35rem .75rem;
+    font-size: .82rem; font-weight: 600; cursor: pointer;
+    transition: background .2s;
+}
+.btn-add-cart:hover { background: #6a1b9a; }
+.btn-add-cart:disabled { background: #ccc; cursor: not-allowed; }
+.pagination {
+    display: flex; justify-content: center; gap: .5rem;
+    margin: 2rem 0;
+}
+.page-btn {
+    width: 38px; height: 38px; display: flex;
+    align-items: center; justify-content: center;
+    border-radius: 8px; text-decoration: none;
+    font-weight: 600; color: #6a1b9a;
+    background: #f8f0fc; border: 1.5px solid #e1bee7;
+}
+.page-btn.active { background: #8e24aa; color: #fff; border-color: #8e24aa; }
+</style>
+

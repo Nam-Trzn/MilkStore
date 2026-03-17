@@ -1,0 +1,218 @@
+﻿@model MilkStore.Models.Product
+@{
+    ViewData["Title"] = Model.ProductName;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var reviews = (List<MilkStore.Models.Review>)ViewBag.Reviews;
+    var avg     = (double)ViewBag.AvgRating;
+    var userId  = Context.Session.GetInt32("UserId");
+}
+
+<div class="container mt-4">
+    <div class="detail-grid">
+        <!-- Ảnh sản phẩm -->
+        <div class="detail-img-wrap">
+            <img src="@(Model.ImageUrl ?? "https://placehold.co/500x500?text=No+Image")"
+                 alt="@Model.ProductName" class="detail-img" />
+        </div>
+
+        <!-- Thông tin -->
+        <div class="detail-info">
+            <span class="detail-cat">@Model.Category?.Name</span>
+            <h1>@Model.ProductName</h1>
+            <div class="detail-brand">Thương hiệu: <strong>@Model.Brand?.Name</strong></div>
+
+            <div class="detail-rating">
+                @for (int i = 1; i <= 5; i++)
+                {
+                    <span class="star @(i <= avg ? "filled" : "")">★</span>
+                }
+                <span class="rating-count">(@reviews.Count đánh giá)</span>
+            </div>
+
+            <div class="detail-price">
+                @String.Format("{0:N0}đ", Model.Price)
+            </div>
+
+            <div class="detail-stock">
+                @if (Model.StockQuantity > 0)
+                {
+                    <span class="in-stock">✓ Còn @Model.StockQuantity sản phẩm</span>
+                }
+                else
+                {
+                    <span class="out-stock">✗ Hết hàng</span>
+                }
+            </div>
+
+            <p class="detail-desc">@Model.Description</p>
+
+            @if (Model.StockQuantity > 0)
+            {
+                <form asp-controller="Cart" asp-action="Add" method="post"
+                      class="add-to-cart-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="productId" value="@Model.Id" />
+                    <div class="qty-row">
+                        <label>Số lượng:</label>
+                        <input type="number" name="quantity" value="1"
+                               min="1" max="@Model.StockQuantity"
+                               class="qty-input" />
+                    </div>
+                    <button type="submit" class="btn-buy">
+                        🛒 Thêm vào giỏ hàng
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+
+    <!-- Đánh giá -->
+    <div class="reviews-section">
+        <h3>Đánh giá sản phẩm</h3>
+
+        @if (userId != null)
+        {
+            var hasReviewed = reviews.Any(r => r.UserId == userId);
+            if (!hasReviewed)
+            {
+                <form asp-controller="Product" asp-action="AddReview"
+                      method="post" class="review-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="productId" value="@Model.Id" />
+
+                    <div class="star-picker">
+                        <label>Đánh giá của bạn:</label>
+                        <div class="stars">
+                            @for (int i = 5; i >= 1; i--)
+                            {
+                                <input type="radio" name="rating"
+                                       id="star@i" value="@i" />
+                                <label for="star@i">★</label>
+                            }
+                        </div>
+                    </div>
+
+                    <textarea name="comment" class="review-textarea"
+                              placeholder="Nhận xét của bạn..." rows="3"></textarea>
+
+                    <button type="submit" class="btn-review">Gửi đánh giá</button>
+                </form>
+            }
+            else
+            {
+                <p class="already-reviewed">✓ Bạn đã đánh giá sản phẩm này.</p>
+            }
+        }
+        else
+        {
+            <p><a asp-controller="Account" asp-action="Login">Đăng nhập</a>
+               để viết đánh giá.</p>
+        }
+
+        <!-- Danh sách đánh giá -->
+        @if (!reviews.Any())
+        {
+            <p class="no-reviews">Chưa có đánh giá nào.</p>
+        }
+        @foreach (var r in reviews)
+        {
+            <div class="review-item">
+                <div class="review-header">
+                    <strong>@r.User?.FullName</strong>
+                    <span class="review-stars">
+                        @for (int i = 1; i <= 5; i++)
+                        {
+                            <span class="@(i <= r.Rating ? "star filled" : "star")">★</span>
+                        }
+                    </span>
+                    <span class="review-date">@r.CreatedAt.ToString("dd/MM/yyyy")</span>
+                </div>
+                @if (!string.IsNullOrEmpty(r.Comment))
+                {
+                    <p class="review-comment">@r.Comment</p>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+.detail-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 2.5rem; margin-bottom: 3rem;
+}
+.detail-img { width: 100%; border-radius: 12px; object-fit: cover; }
+.detail-cat {
+    font-size: .8rem; color: #8e24aa; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .5px;
+}
+.detail-info h1 { font-size: 1.5rem; font-weight: 700; margin: .5rem 0; }
+.detail-brand { font-size: .9rem; color: #666; margin-bottom: .5rem; }
+.detail-rating { display: flex; align-items: center; gap: .25rem; margin-bottom: .75rem; }
+.star { color: #ddd; font-size: 1.2rem; }
+.star.filled { color: #f59e0b; }
+.rating-count { font-size: .85rem; color: #888; margin-left: .3rem; }
+.detail-price {
+    font-size: 2rem; font-weight: 700;
+    color: #e91e8c; margin: .75rem 0;
+}
+.in-stock  { color: #2e7d32; font-weight: 600; }
+.out-stock { color: #c62828; font-weight: 600; }
+.detail-desc { color: #555; line-height: 1.7; margin: 1rem 0; }
+.qty-row {
+    display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;
+}
+.qty-input {
+    width: 70px; padding: .45rem; text-align: center;
+    border: 1.5px solid #ddd; border-radius: 8px; font-size: 1rem;
+}
+.btn-buy {
+    background: linear-gradient(90deg,#8e24aa,#e91e8c);
+    color: #fff; border: none; border-radius: 10px;
+    padding: .85rem 2rem; font-size: 1rem; font-weight: 700;
+    cursor: pointer; transition: opacity .2s;
+}
+.btn-buy:hover { opacity: .9; }
+.reviews-section {
+    border-top: 2px solid #f3e5f5; padding-top: 2rem;
+}
+.reviews-section h3 { font-size: 1.2rem; margin-bottom: 1rem; }
+.review-form {
+    background: #faf5ff; border-radius: 12px;
+    padding: 1.25rem; margin-bottom: 1.5rem;
+}
+.star-picker { margin-bottom: .75rem; }
+.star-picker .stars {
+    display: flex; flex-direction: row-reverse;
+    justify-content: flex-end; gap: .2rem;
+}
+.star-picker input[type=radio] { display: none; }
+.star-picker label {
+    font-size: 1.6rem; color: #ddd; cursor: pointer;
+}
+.star-picker input:checked ~ label,
+.star-picker label:hover,
+.star-picker label:hover ~ label { color: #f59e0b; }
+.review-textarea {
+    width: 100%; padding: .6rem .9rem;
+    border: 1.5px solid #e0e0e0; border-radius: 8px;
+    resize: vertical; font-size: .95rem; margin-bottom: .75rem;
+    box-sizing: border-box;
+}
+.btn-review {
+    background: #8e24aa; color: #fff; border: none;
+    border-radius: 8px; padding: .55rem 1.2rem;
+    font-weight: 600; cursor: pointer;
+}
+.review-item {
+    border-bottom: 1px solid #f3e5f5; padding: 1rem 0;
+}
+.review-header {
+    display: flex; align-items: center; gap: .75rem; margin-bottom: .3rem;
+}
+.review-date { font-size: .8rem; color: #aaa; margin-left: auto; }
+.review-comment { color: #555; font-size: .9rem; margin: 0; }
+.no-reviews { color: #aaa; font-style: italic; }
+.already-reviewed { color: #2e7d32; font-weight: 500; }
+@@media(max-width:640px) { .detail-grid { grid-template-columns: 1fr; } }
+</style>
