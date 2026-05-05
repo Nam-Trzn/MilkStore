@@ -1,0 +1,293 @@
+﻿<!-- MilkStore Chatbot Widget -->
+<style>
+    #ms-chat-fab {
+        position: fixed; bottom: 5rem; right: 1.5rem;
+        width: 56px; height: 56px; border-radius: 50%;
+        background: linear-gradient(135deg, #1a9e7a, #0d7a5c);
+        border: none; cursor: pointer;
+        box-shadow: 0 4px 20px rgba(26,158,122,.45), 0 0 0 0 rgba(26,158,122,.3);
+        z-index: 1000; display: flex; align-items: center; justify-content: center;
+        font-size: 1.45rem; transition: transform .2s, box-shadow .2s;
+        animation: chatPulse 2.5s infinite;
+    }
+    #ms-chat-fab:hover { transform: scale(1.1); box-shadow: 0 6px 28px rgba(26,158,122,.55); animation: none; }
+    @@keyframes chatPulse {
+        0%,100% { box-shadow: 0 4px 20px rgba(26,158,122,.45), 0 0 0 0 rgba(26,158,122,.25); }
+        60%      { box-shadow: 0 4px 20px rgba(26,158,122,.45), 0 0 0 10px rgba(26,158,122,0); }
+    }
+    #ms-chat-badge {
+        position: absolute; top: -3px; right: -3px;
+        width: 18px; height: 18px; background: #ff4757; color: #fff;
+        border-radius: 50%; font-size: .65rem; font-weight: 700;
+        display: flex; align-items: center; justify-content: center; border: 2px solid #fff;
+    }
+    #ms-chat-window {
+        position: fixed; bottom: 8rem; right: 1.5rem;
+        width: 340px; height: 480px; background: #fff; border-radius: 18px;
+        box-shadow: 0 12px 48px rgba(0,0,0,.18), 0 2px 8px rgba(0,0,0,.08);
+        z-index: 999; display: flex; flex-direction: column; overflow: hidden;
+        transform: scale(.85) translateY(20px); transform-origin: bottom right;
+        opacity: 0; pointer-events: none;
+        transition: transform .25s cubic-bezier(.34,1.56,.64,1), opacity .2s;
+    }
+    #ms-chat-window.open { transform: scale(1) translateY(0); opacity: 1; pointer-events: all; }
+    .ms-chat-header {
+        background: linear-gradient(135deg, #1a9e7a 0%, #0d7a5c 100%);
+        padding: .85rem 1rem; display: flex; align-items: center; gap: .7rem; flex-shrink: 0;
+    }
+    .ms-chat-avatar {
+        width: 36px; height: 36px; border-radius: 50%;
+        background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center;
+        font-size: 1.1rem; flex-shrink: 0;
+    }
+    .ms-chat-header-info { flex: 1; }
+    .ms-chat-header-name { color: #fff; font-weight: 700; font-size: .92rem; line-height: 1.2; }
+    .ms-chat-header-status { color: rgba(255,255,255,.75); font-size: .72rem; display: flex; align-items: center; gap: .3rem; }
+    .ms-status-dot { width: 6px; height: 6px; border-radius: 50%; background: #7fffca; animation: blink 1.5s infinite; }
+    @@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
+    .ms-chat-close {
+        background: rgba(255,255,255,.15); border: none; color: #fff;
+        width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+        font-size: .85rem; display: flex; align-items: center; justify-content: center; transition: background .15s;
+    }
+    .ms-chat-close:hover { background: rgba(255,255,255,.3); }
+    .ms-chat-messages {
+        flex: 1; overflow-y: auto; padding: 1rem .85rem;
+        display: flex; flex-direction: column; gap: .65rem;
+        background: #f7fbfa; scrollbar-width: thin; scrollbar-color: #c8e8df transparent;
+    }
+    .ms-chat-messages::-webkit-scrollbar { width: 4px; }
+    .ms-chat-messages::-webkit-scrollbar-thumb { background: #c8e8df; border-radius: 4px; }
+    .ms-msg { display: flex; gap: .45rem; align-items: flex-end; animation: msgIn .2s ease; }
+    @@keyframes msgIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+    .ms-msg.user { flex-direction: row-reverse; }
+    .ms-msg-avatar {
+        width: 26px; height: 26px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center; font-size: .75rem; flex-shrink: 0;
+    }
+    .ms-msg.bot  .ms-msg-avatar { background: linear-gradient(135deg,#1a9e7a,#2bc0a0); }
+    .ms-msg.user .ms-msg-avatar { background: linear-gradient(135deg,#667eea,#764ba2); }
+    .ms-msg-bubble {
+        max-width: 230px; padding: .55rem .8rem; border-radius: 14px;
+        font-size: .83rem; line-height: 1.5; word-wrap: break-word;
+    }
+    .ms-msg.bot  .ms-msg-bubble { background: #fff; color: #2d3748; border-bottom-left-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+    .ms-msg.user .ms-msg-bubble { background: linear-gradient(135deg,#1a9e7a,#2bc0a0); color: #fff; border-bottom-right-radius: 4px; }
+    .ms-msg-time { font-size: .65rem; color: #aaa; margin-top: .15rem; }
+    .ms-msg.bot  .ms-msg-time { text-align: left; }
+    .ms-msg.user .ms-msg-time { text-align: right; }
+    .ms-typing .ms-msg-bubble { padding: .65rem .9rem; }
+    .ms-typing-dots { display: flex; gap: 3px; align-items: center; }
+    .ms-typing-dots span { width: 6px; height: 6px; background: #1a9e7a; border-radius: 50%; animation: typeDot .9s infinite; }
+    .ms-typing-dots span:nth-child(2) { animation-delay: .15s; }
+    .ms-typing-dots span:nth-child(3) { animation-delay: .3s; }
+    @@keyframes typeDot { 0%,80%,100%{transform:scale(.7);opacity:.5} 40%{transform:scale(1);opacity:1} }
+    .ms-quick-replies { display: flex; flex-wrap: wrap; gap: .4rem; padding: .4rem .85rem .3rem; background: #f7fbfa; }
+    .ms-quick-btn {
+        background: #fff; border: 1.5px solid #c8e8df; color: #1a9e7a;
+        border-radius: 20px; padding: .28rem .75rem; font-size: .76rem; font-weight: 600;
+        cursor: pointer; transition: all .15s; white-space: nowrap;
+    }
+    .ms-quick-btn:hover { background: #1a9e7a; color: #fff; border-color: #1a9e7a; }
+    .ms-chat-input-row {
+        display: flex; align-items: center; gap: .5rem;
+        padding: .65rem .85rem; border-top: 1px solid #e8f5f0; background: #fff; flex-shrink: 0;
+    }
+    #ms-chat-input {
+        flex: 1; border: 1.5px solid #e0e0e0; border-radius: 20px;
+        padding: .45rem .85rem; font-size: .83rem; outline: none;
+        transition: border-color .2s; resize: none; max-height: 80px; font-family: inherit;
+    }
+    #ms-chat-input:focus { border-color: #1a9e7a; }
+    #ms-chat-send {
+        width: 36px; height: 36px; border-radius: 50%;
+        background: linear-gradient(135deg,#1a9e7a,#0d7a5c);
+        border: none; color: #fff; font-size: 1rem; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; transition: transform .15s, opacity .15s; flex-shrink: 0;
+    }
+    #ms-chat-send:hover { transform: scale(1.1); }
+    #ms-chat-send:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    /* Thông báo lỗi API key */
+    .ms-api-warning {
+        background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px;
+        padding: .6rem .85rem; margin: .5rem .85rem 0;
+        font-size: .75rem; color: #856404; display: none;
+    }
+</style>
+
+<button id="ms-chat-fab" onclick="msChatToggle()" title="Chat với MilkStore">
+    <span id="ms-chat-fab-icon">🥛</span>
+    <span id="ms-chat-badge">1</span>
+</button>
+
+<div id="ms-chat-window">
+    <div class="ms-chat-header">
+        <div class="ms-chat-avatar">🥛</div>
+        <div class="ms-chat-header-info">
+            <div class="ms-chat-header-name">Trợ lý MilkStore</div>
+            <div class="ms-chat-header-status">
+                <span class="ms-status-dot"></span>
+                Đang trực tuyến
+            </div>
+        </div>
+        <button class="ms-chat-close" onclick="msChatToggle()">✕</button>
+    </div>
+
+    <div class="ms-chat-messages" id="ms-chat-messages"></div>
+
+    <div class="ms-quick-replies" id="ms-quick-replies">
+        <button class="ms-quick-btn" onclick="msSendQuick('Các loại sữa có bán?')">🥛 Sản phẩm</button>
+        <button class="ms-quick-btn" onclick="msSendQuick('Chính sách giao hàng?')">🚚 Giao hàng</button>
+        <button class="ms-quick-btn" onclick="msSendQuick('Chính sách đổi trả?')">🔄 Đổi trả</button>
+        <button class="ms-quick-btn" onclick="msSendQuick('Cách đặt hàng?')">📦 Đặt hàng</button>
+    </div>
+
+    <div class="ms-chat-input-row">
+        <textarea id="ms-chat-input"
+                  placeholder="Nhắn tin cho chúng tôi..."
+                  rows="1"
+                  onkeydown="msChatKeydown(event)"
+                  oninput="msAutoResize(this)"></textarea>
+        <button id="ms-chat-send" onclick="msChatSend()" title="Gửi">&#10148;</button>
+    </div>
+</div>
+
+<script>
+    // ✅ Dùng đường dẫn tương đối — không bị CORS
+    const MS_API = '/api/Chatbot/chat';
+    let msChatOpen = false;
+    let msChatLoading = false;
+
+    function msNow() {
+        return new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function msChatToggle() {
+        msChatOpen = !msChatOpen;
+        const w     = document.getElementById('ms-chat-window');
+        const badge = document.getElementById('ms-chat-badge');
+        const icon  = document.getElementById('ms-chat-fab-icon');
+        if (msChatOpen) {
+            w.classList.add('open');
+            badge.style.display = 'none';
+            icon.textContent = '💬';
+            if (document.getElementById('ms-chat-messages').children.length === 0) {
+                msAppendBot('Xin chào! 👋 Tôi là trợ lý tư vấn của <strong>MilkStore</strong>.<br>Tôi có thể giúp bạn tìm sản phẩm sữa phù hợp, giải đáp thắc mắc về đơn hàng và nhiều hơn nữa. Bạn cần hỗ trợ gì?');
+            }
+            setTimeout(() => document.getElementById('ms-chat-input').focus(), 300);
+        } else {
+            w.classList.remove('open');
+            icon.textContent = '🥛';
+        }
+    }
+
+    function msAppendBot(html) {
+        const msgs = document.getElementById('ms-chat-messages');
+        const div  = document.createElement('div');
+        div.className = 'ms-msg bot';
+        div.innerHTML = `
+            <div class="ms-msg-avatar">🤖</div>
+            <div>
+                <div class="ms-msg-bubble">${html}</div>
+                <div class="ms-msg-time">${msNow()}</div>
+            </div>`;
+        msgs.appendChild(div);
+        msgs.scrollTop = msgs.scrollHeight;
+    }
+
+    function msAppendUser(text) {
+        const msgs = document.getElementById('ms-chat-messages');
+        const div  = document.createElement('div');
+        div.className = 'ms-msg user';
+        div.innerHTML = `
+            <div class="ms-msg-avatar">👤</div>
+            <div>
+                <div class="ms-msg-bubble">${msEscape(text)}</div>
+                <div class="ms-msg-time">${msNow()}</div>
+            </div>`;
+        msgs.appendChild(div);
+        msgs.scrollTop = msgs.scrollHeight;
+    }
+
+    function msShowTyping() {
+        const msgs = document.getElementById('ms-chat-messages');
+        const div  = document.createElement('div');
+        div.className = 'ms-msg bot ms-typing';
+        div.id = 'ms-typing-indicator';
+        div.innerHTML = `
+            <div class="ms-msg-avatar">🤖</div>
+            <div class="ms-msg-bubble">
+                <div class="ms-typing-dots"><span></span><span></span><span></span></div>
+            </div>`;
+        msgs.appendChild(div);
+        msgs.scrollTop = msgs.scrollHeight;
+    }
+
+    function msHideTyping() {
+        const el = document.getElementById('ms-typing-indicator');
+        if (el) el.remove();
+    }
+
+    function msEscape(text) {
+        return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+    }
+
+    async function msChatSend() {
+        if (msChatLoading) return;
+        const input = document.getElementById('ms-chat-input');
+        const text  = input.value.trim();
+        if (!text) return;
+
+        input.value = '';
+        input.style.height = '';
+        document.getElementById('ms-quick-replies').style.display = 'none';
+
+        msAppendUser(text);
+        msChatLoading = true;
+        document.getElementById('ms-chat-send').disabled = true;
+        msShowTyping();
+
+        try {
+            const res = await fetch(MS_API, {
+                method:  'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body:    JSON.stringify({ message: text })
+            });
+
+            const data = await res.json();
+            msHideTyping();
+
+            if (!res.ok) {
+                // Hiển thị lỗi từ server
+                msAppendBot('⚠️ ' + (data.error || 'Đã xảy ra lỗi. Vui lòng thử lại.'));
+            } else if (data.reply) {
+                msAppendBot(msEscape(data.reply).replace(/\n/g,'<br>'));
+            } else {
+                msAppendBot('Xin lỗi, tôi chưa hiểu câu hỏi của bạn. Bạn có thể hỏi lại không? 😊');
+            }
+        } catch (err) {
+            msHideTyping();
+            console.error('[MilkStore Chatbot] fetch error:', err);
+            msAppendBot('⚠️ Kết nối gặp sự cố. Vui lòng thử lại hoặc gọi <strong>1800 6789</strong>.');
+        }
+
+        msChatLoading = false;
+        document.getElementById('ms-chat-send').disabled = false;
+        document.getElementById('ms-chat-input').focus();
+    }
+
+    function msSendQuick(text) {
+        document.getElementById('ms-chat-input').value = text;
+        msChatSend();
+    }
+
+    function msChatKeydown(e) {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); msChatSend(); }
+    }
+
+    function msAutoResize(el) {
+        el.style.height = '';
+        el.style.height = Math.min(el.scrollHeight, 80) + 'px';
+    }
+</script>
